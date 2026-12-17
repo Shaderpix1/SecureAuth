@@ -25,7 +25,8 @@ public class MainApp extends Application {
         authTabs.getTabs().addAll(
                 createPasswordTab(stage),
                 createPasskeyTab(stage),
-                createFaceIdTab(stage)
+                createFaceIdTab(stage),
+                createNewUser(stage)
         );
 
         VBox root = new VBox(16);
@@ -38,7 +39,7 @@ public class MainApp extends Application {
         root.getChildren().addAll(title, authTabs);
 
         stage.setTitle("SecureAuth");
-        stage.setScene(new Scene(root, 420, 340));
+        stage.setScene(new Scene(root, 480, 480));
         stage.show();
     }
 
@@ -121,6 +122,65 @@ public class MainApp extends Application {
         VBox box = new VBox(10, usernameField, scanBtn, statusLabel);
         box.setPadding(new Insets(16));
         return new Tab("Face ID", box);
+    }
+    private Tab createNewUser(Stage stage) {
+        TextField usernameField = new TextField();
+        usernameField.setPromptText("Benutzername eingeben");
+
+        PasswordField passwordField = new PasswordField();
+        passwordField.setPromptText("Passwort eingeben");
+
+        PasswordField passwordField1 = new PasswordField();
+        passwordField1.setPromptText("Passwort wiederholen");
+
+        PasswordField pinField = new PasswordField();
+        pinField.setPromptText("Passkey-PIN (z. B. 4-stellig)");
+
+        Label statusLabel = new Label();
+        Button registerBtn = new Button("Registrieren");
+        registerBtn.setDefaultButton(true);
+
+        registerBtn.setOnAction(e -> {
+            String username = usernameField.getText().trim();
+            String password = passwordField.getText();
+            String passwordRepeat = passwordField1.getText();
+            String pin = pinField.getText().trim();
+
+            if (username.isEmpty() || password.isEmpty()) {
+                statusLabel.setText("Bitte Benutzername und Passwort ausfüllen.");
+                return;
+            }
+
+            if (!password.equals(passwordRepeat)) {
+                statusLabel.setText("Die Passwörter stimmen nicht überein.");
+                passwordField.clear();
+                passwordField1.clear();
+                return;
+            }
+
+            if (DatabaseManager.userExists(username)) {
+                statusLabel.setText("Benutzername ist bereits vergeben.");
+                return;
+            }
+
+            boolean created = DatabaseManager.registerUser(username, password, "USER", pin);
+            passwordField.clear();
+            passwordField1.clear();
+            pinField.clear();
+
+            if (!created) {
+                statusLabel.setText("Registrierung fehlgeschlagen.");
+                return;
+            }
+
+            // Optional: direkt anmelden oder erst zum Login-Tab wechseln lassen
+            User loggedInUser = DatabaseManager.loginUser(username, password);
+            handleLoginResult(stage, loggedInUser, statusLabel);
+        });
+
+        VBox box = new VBox(10, usernameField, passwordField, passwordField1, pinField, registerBtn, statusLabel);
+        box.setPadding(new Insets(16));
+        return new Tab("Registrieren", box);
     }
 
     private void handleLoginResult(Stage loginStage, User user, Label statusLabel) {

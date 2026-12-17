@@ -19,4 +19,8 @@ public class User
     public String getUsername() {return username;}
     public String getRole() { return role;}
     public String getPasskeyPin() {return passkeyPin;}
+
+    public void setPasskeyPin(String passkeyPin) {
+        this.passkeyPin = passkeyPin;
+    }
 }

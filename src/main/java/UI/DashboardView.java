@@ -1,5 +1,6 @@
 package UI;
 
+import database.DatabaseManager;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.scene.Scene;
@@ -78,7 +79,49 @@ public class DashboardView {
 
     private VBox createUserContent() {
         Label info = new Label("Willkommen im Benutzerbereich.");
-        Label passkeyInfo = new Label("Hinterlegte Passkey-PIN: " + currentUser.getPasskeyPin());
-        return new VBox(10, info, passkeyInfo);
+
+        String currentPin = currentUser.getPasskeyPin();
+        boolean hasPin = currentPin != null && !currentPin.isBlank();
+
+        Label passkeyInfo = new Label(
+                hasPin
+                        ? "Passkey-PIN ist hinterlegt. (" + currentUser.getPasskeyPin() + ")"
+                        : "Noch keine Passkey-PIN hinterlegt."
+        );
+
+        VBox box = new VBox(10, info, passkeyInfo);
+
+        if (!hasPin) {
+            PasswordField pinField = new PasswordField();
+            pinField.setPromptText("Neue Passkey-PIN eingeben");
+
+            Label statusLabel = new Label();
+            Button saveBtn = new Button("Passkey speichern");
+
+            saveBtn.setOnAction(e -> {
+                String pin = pinField.getText().trim();
+                if (pin.length() < 4) {
+                    statusLabel.setText("Bitte mindestens 4 Zeichen für die PIN eingeben.");
+                    return;
+                }
+
+                boolean updated = DatabaseManager.updatePasskeyPin(currentUser.getId(), pin);
+                pinField.clear();
+
+                if (updated) {
+                    currentUser.setPasskeyPin(pin); // optionalen Setter in User ergänzen
+                    passkeyInfo.setText("Passkey-PIN ist hinterlegt.");
+                    statusLabel.setText("Passkey-PIN erfolgreich gespeichert.");
+                    pinField.setDisable(true);
+                    saveBtn.setDisable(true);
+                } else {
+                    statusLabel.setText("Fehler beim Speichern der PIN.");
+                }
+            });
+
+            box.getChildren().addAll(pinField, saveBtn, statusLabel);
+        }
+
+        return box;
     }
 }

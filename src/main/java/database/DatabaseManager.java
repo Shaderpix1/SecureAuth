@@ -18,13 +18,7 @@ public class DatabaseManager {
     // 2. Tabelle erstellen & Standard-Admin anlegen
     public static void initDatabase() {
         String createTableSQL = """
-            CREATE TABLE IF NOT EXISTS users (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                username TEXT NOT NULL UNIQUE,
-                password_hash TEXT NOT NULL,
-                role TEXT NOT NULL,
-                passkey_pin TEXT
-            );
+            CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL, role TEXT NOT NULL, passkey_pin TEXT);
             """;
 
         try (Connection conn = connect();
@@ -133,5 +127,19 @@ public class DatabaseManager {
             System.err.println("Passkey-Fehler: " + e.getMessage());
         }
         return null;
+    }
+
+    public static boolean updatePasskeyPin(int userId, String newPin) {
+        String sql = "UPDATE users SET passkey_pin = ? WHERE id = ?";
+
+        try (Connection conn = connect();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setString(1, newPin);
+            pstmt.setInt(2, userId);
+            return pstmt.executeUpdate() > 0;
+        } catch (SQLException e) {
+            System.err.println("Fehler beim Speichern der Passkey-PIN: " + e.getMessage());
+            return false;
+        }
     }
 }
